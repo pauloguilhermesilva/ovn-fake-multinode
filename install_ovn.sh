@@ -35,7 +35,7 @@ fi
 if [ "$use_ovn_rpm" = "yes" ]; then
     ls ovn*.rpm > /dev/null || exit 1
     dnf install -y /*.rpm
-elif [ "$use_ovn_debs" = "yes" ]; then 
+elif [ "$use_ovn_debs" = "yes" ]; then
     ls ovn*.deb > /dev/null || exit 1
     apt update
     apt install -y /*.deb
@@ -43,16 +43,16 @@ else
     mkdir -p /root/ovsdb-etcd/schemas
 
     # Build OVS binaries and install them.
-    cd /ovs
+    cd /ovn/ovs
     ./boot.sh
     ./configure --localstatedir="/var" --sysconfdir="/etc" --prefix="/usr" \
-        --enable-ssl --disable-libcapng --enable-Werror CFLAGS="${cflags}"
+        --enable-ssl --disable-libcapng CFLAGS="${cflags}"
     make -j$(($(nproc) + 1)) V=0
     make install
     cp ./ovsdb/_server.ovsschema /root/ovsdb-etcd/schemas/
 
     # Install python IDL with built-in C extensions.
-    pushd /ovs/python
+    pushd /ovn/ovs/python
     pkgcfg_libs="`pkg-config --libs --static libopenvswitch`"
     enable_shared=no \
       extra_cflags="`pkg-config --cflags libopenvswitch`" \
@@ -61,23 +61,22 @@ else
     popd #/ovs/python
 
     # Build OVS libraries from submodule, needed by OVN.
-    cd /ovn
-    rm -rf ./ovs
-    git submodule update --init --depth 1
+    #cd /ovn
+    #rm -rf ./ovs
+    #git submodule update --init --depth 1
 
-    cd ./ovs
+    #cd ./ovs
     # build. Note: no explicit install is needed here.
-    ./boot.sh
-    ./configure --localstatedir="/var" --sysconfdir="/etc" --prefix="/usr" \
-    --enable-ssl --disable-libcapng --enable-Werror CFLAGS="${cflags}"
-    make -j$(($(nproc) + 1)) V=0
+    #./boot.sh
+    #./configure --localstatedir="/var" --sysconfdir="/etc" --prefix="/usr" \
+    #--enable-ssl --disable-libcapng --enable-Werror CFLAGS="${cflags}"
+    #make -j$(($(nproc) + 1)) V=0
 
     cd /ovn
     # build and install
     ./boot.sh
-    ./configure --localstatedir="/var" --sysconfdir="/etc" --prefix="/usr" \
-    --enable-ssl \
-    CFLAGS="${cflags}"
+    ./configure --with-ovs-build=./ovs --localstatedir="/var" \
+    --sysconfdir="/etc" --prefix="/usr" --enable-ssl CFLAGS="${cflags}"
     make -j$(($(nproc) + 1)) V=0
     make install
     cp ./ovn-nb.ovsschema /root/ovsdb-etcd/schemas/
@@ -98,10 +97,10 @@ dnf autoremove -y || apt autoremove -y
 
 # Clean all object files
 if [ "$use_ovn_rpm" = "no" ] && [ "$use_ovn_debs" = "no" ]; then
-    cd /ovs
+    cd /ovn/ovs
     make distclean
     cd /ovn
     make distclean
-    cd ./ovs
-    make distclean
+    #cd ./ovs
+    #make distclean
 fi
